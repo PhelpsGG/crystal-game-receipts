@@ -1,15 +1,7 @@
 import {drawHash,version,schedule} from './quicknet-v1.mjs';
 import {playSpins,symbols,scoreReels} from './slot-rules.mjs';
 import {playMove,cardName,readMove} from './blackjack.mjs';
-export function slotOdds(){
-  const counts=new Map();
-  for(const a of symbols) for(const b of symbols) for(const c of symbols){
-    const {times,free}=scoreReels([a,b,c]);
-    const label=free?'Bonus spin':times+'× return';
-    counts.set(label,(counts.get(label)??0)+1);
-  }
-  return [...counts].map(([name,n])=>name+' — '+n+'/512').join('\n');
-}
+export {slotOdds,blackjackOdds} from './game-odds.mjs';
 export async function verify(id) {
   if(!/^[a-f0-9]{64}$/.test(id)) throw Error('Invalid receipt identifier');
   const res=await fetch('https://raw.githubusercontent.com/PhelpsGG/crystal-game-receipts/ledger/receipts/'+id+'.json');

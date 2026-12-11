@@ -22,7 +22,7 @@ export async function verify(id) {
   let hand={},won,rows;
   const draws=[];
   for(const [index,step] of r.steps.entries()){
-    if(index===r.steps.length-1 && r.status==='waiting') break;
+    if(index===r.steps.length-1 && ['waiting','void'].includes(r.status)) break;
     const seed=await drawHash(r.key,step);
     draws.push(step.round);
     if(r.game==='hand'){
@@ -33,6 +33,7 @@ export async function verify(id) {
       const spin=playSpins(seed,r.spins,r.bet); rows=spin.rows; won=r.free?Math.min(50,spin.won):spin.won;
     } else throw Error('Invalid game');
   }
+  if(r.status==='void') return 'Casino recorded a void · '+r.voidReason+' · Draw '+r.steps.at(-1).round;
   if(r.status==='waiting') return 'Accepted · waiting for draw '+r.steps.at(-1).round;
   if(JSON.stringify(rows)!==JSON.stringify(r.rows) || JSON.stringify(hand.you)!==JSON.stringify(r.you) || JSON.stringify(hand.dealer)!==JSON.stringify(r.dealer) || won!==r.won) throw Error('Recorded result differs from replay');
   const result=rows?rows.map(x=>x.reels.join('')).join(' '):'Player '+hand.you.map(cardName).join(' ')+' · Dealer '+hand.dealer.map(cardName).join(' ');

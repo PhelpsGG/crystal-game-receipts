@@ -1,4 +1,4 @@
-import {blackjackPayout,freeHandBasis,freePrizeCap} from './casino-promotions.mjs';
+import {blackjackPayout,flatFreeHand,freeHandBasis,freePrizeCap} from './casino-promotions.mjs';
 import {drawHash,version,schedule} from './quicknet-v1.mjs';
 import {playSpins,symbols,scoreReels} from './slot-rules.mjs';
 import {playMove,cardName,readMove,readLiveMove} from './blackjack.mjs';
@@ -18,6 +18,7 @@ export async function verify(id) {
   let player,host,previousAt=0;
   if(!Number.isSafeInteger(r.bet)||r.bet<10||!Number.isSafeInteger(r.spins)||r.spins<1||r.spins>5) throw Error('Invalid wager');
   if(r.game==='hand' && (r.spins!==1 || (r.free && r.bet!==freeHandBasis))) throw Error('Invalid blackjack stake');
+  if(r.promotion!==undefined && (r.promotion!==flatFreeHand || !r.free || r.game!=='hand')) throw Error('Invalid promotion');
   for(const [index,step] of r.steps.entries()){
     const expected=schedule(step.at);
     if(expected.round!==step.round || expected.due!==step.due || step.at<previousAt) throw Error('Incorrect draw selection');
@@ -49,7 +50,7 @@ export async function verify(id) {
     if(r.game==='hand'){
       if(hand.over || (index===0)!==(step.move.kind==='deal')) throw Error('Invalid hand history');
       hand=playMove(hand,step.move,seed);
-      if(hand.over) won=blackjackPayout(r.bet,hand.times,r.free);
+      if(hand.over) won=blackjackPayout(r.bet,hand.times,r.free,r.promotion);
     } else if(r.game==='bet' && index===0){
       const spin=playSpins(seed,r.spins,r.bet); rows=spin.rows; won=r.free?Math.min(freePrizeCap,spin.won):spin.won;
     } else throw Error('Invalid game');

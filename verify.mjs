@@ -1,7 +1,7 @@
 import {blackjackPayout,freeHandBasis,freePrizeCap} from './casino-promotions.mjs';
 import {drawHash,version,schedule} from './quicknet-v1.mjs';
 import {playSpins,symbols,scoreReels} from './slot-rules.mjs';
-import {playMove,cardName,readMove} from './blackjack.mjs';
+import {playMove,cardName,readMove,readLiveMove} from './blackjack.mjs';
 export {slotOdds,blackjackOdds} from './game-odds.mjs';
 export async function verify(id) {
   if(!/^[a-f0-9]{64}$/.test(id)) throw Error('Invalid receipt identifier');
@@ -37,7 +37,10 @@ export async function verify(id) {
         const target=Number(msg.messageBody.match(/\b(?:hit\w*|deal)\b[^.!?\d]{0,20}\b(?:to|until|till)\b[^.!?\d]{0,20}(\d{1,2})\b/i)?.[1]);
         if((step.move.to??null)!==(target>=12 && target<=21?target:null) || step.move.once) throw Error('Opening move differs from City transcript');
       }
-      if(index>0 && JSON.stringify(readMove(msg.messageBody))!==JSON.stringify(step.move)) throw Error('Blackjack move differs from City transcript');
+      if(index>0){
+        const parse=step.moveSyntax==='single-v1'?readLiveMove:readMove;
+        if(JSON.stringify(parse(msg.messageBody))!==JSON.stringify(step.move)) throw Error('Blackjack move differs from City transcript');
+      }
     } else if(!index || step.move.kind!=='stand' || step.at<previousAt+1800000) throw Error('Invalid automatic stand');
     previousAt=step.at;
     if(index===r.steps.length-1 && ['waiting','void'].includes(r.status)) break;

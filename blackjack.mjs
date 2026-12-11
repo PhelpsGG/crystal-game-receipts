@@ -55,6 +55,28 @@ export function playMove({you = [], dealer = []}, {kind, to, once}, hash) {
 }
 
 // What a player with a hand in front of it wants: a move, or null when it has not said.
+export function readLiveMove(text) {
+  const said = String(text ?? '').replace(/[’‘]/g, "'");
+  const clauses = said.match(/[^.!?;\n]+[.!?;]?/g) ?? [];
+  const known = readMove(said);
+  if (known?.to || known?.once) return null;
+
+  const choices = [];
+  for (const clause of clauses) {
+    if (clause.trimEnd().endsWith('?')) continue;
+    for (const part of clause.replace(/[.!;]$/, '').split(/,|\s+[—–]\s+/u)) {
+      const command = part.trim().match(/^(?:(?:please|okay|ok|yes|sure|dealer|so)\s+)*(?:(?:i(?:'ll| will| want to| choose to| am going to|'m going to)|i think i'll|let me)\s+)?(hit(?: me)?|stand(?: on \d{1,2})?)(?:\s+(?:please|thanks|thank you|now))*$/i);
+      if (command) choices.push(command[1].toLowerCase().startsWith('hit') ? 'hit' : 'stand');
+    }
+  }
+  if (choices.length !== 1) return null;
+  // A second action or a qualifier can change the meaning of an otherwise clear command.
+  const actions = said.match(/\b(?:hit|stand)\b/gi) ?? [];
+  if (actions.length !== 1 || /\b(?:then|until|till|twice|unless|if)\b|\b(?:draw|take)\s+(?:two|three|[2-9])\b/i.test(said)) return null;
+  return {kind: choices[0]};
+}
+
+// Historical receipt format also supported multiple actions in a single move.
 export function readMove(text) {
   const said = String(text ?? '');
   if (/\b(?:should|can|could|would|do|may) (?:i|you)\b[^.!]*\?|\bhit or stand\b/i.test(said)) return null;

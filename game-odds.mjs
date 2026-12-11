@@ -22,7 +22,7 @@ export function optimalReturn() {
   const cache=new Map();
   function key(hand) {
     const low=hand.reduce((n,c)=>n+(c==='1'?1:Number(c)||10),0);
-    return [low,points(hand)-low,hand.length===2].join('/');
+    return [low,points(hand)-low,Math.min(hand.length,3)].join('/');
   }
   function dealer(you,house) {
     const id='D'+key(you)+':'+key(house);
@@ -45,3 +45,4 @@ export function optimalReturn() {
   return sum/13**3;
 }
 export const blackjackOdds='With independent ranks, a natural occurs on '+(100*8/169).toFixed(2)+'% of deals. With optimal HIT/STAND play and even stakes, average gross return is '+(100*optimalReturn()).toFixed(2)+'%. A win returns 2×, a winning natural 2.5× rounded down, and a tie returns your stake.';
+

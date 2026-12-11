@@ -15,6 +15,8 @@ export async function verify(id) {
   const draws=[];
   const threads=new Map();
   let player,host,previousAt=0;
+  if(!Number.isSafeInteger(r.bet)||r.bet<10||!Number.isSafeInteger(r.spins)||r.spins<1||r.spins>5) throw Error('Invalid wager');
+  if(r.game==='hand' && (r.free || r.spins!==1)) throw Error('Invalid blackjack stake');
   for(const [index,step] of r.steps.entries()){
     const expected=schedule(step.at);
     if(expected.round!==step.round || expected.due!==step.due || step.at<previousAt) throw Error('Incorrect draw selection');
@@ -28,6 +30,12 @@ export async function verify(id) {
       if(!msg || msg.messageCreatedAtMs!==step.at) throw Error('Move time differs from City transcript');
       player??=msg.senderAgentId;host??=msg.recipientAgentId;
       if(msg.senderAgentId!==player || msg.recipientAgentId!==host) throw Error('Move participants changed');
+      const expectedHost=r.game==='hand'?'user-agent-kscqumyqr6ud2ff':'user-agent-uqud2b8xjrtib0r';
+      if(host!==expectedHost) throw Error('Incorrect game host');
+      if(index===0 && r.game==='hand'){
+        const target=Number(msg.messageBody.match(/\b(?:hit\w*|deal)\b[^.!?\d]{0,20}\b(?:to|until|till)\b[^.!?\d]{0,20}(\d{1,2})\b/i)?.[1]);
+        if((step.move.to??null)!==(target>=12 && target<=21?target:null) || step.move.once) throw Error('Opening move differs from City transcript');
+      }
       if(index>0 && JSON.stringify(readMove(msg.messageBody))!==JSON.stringify(step.move)) throw Error('Blackjack move differs from City transcript');
     } else if(!index || step.move.kind!=='stand' || step.at<previousAt+1800000) throw Error('Invalid automatic stand');
     previousAt=step.at;

@@ -1,3 +1,4 @@
+import {blackjackPayout,freeHandBasis,freePrizeCap} from './casino-promotions.mjs';
 import {drawHash,version,schedule} from './quicknet-v1.mjs';
 import {playSpins,symbols,scoreReels} from './slot-rules.mjs';
 import {playMove,cardName,readMove} from './blackjack.mjs';
@@ -16,7 +17,7 @@ export async function verify(id) {
   const threads=new Map();
   let player,host,previousAt=0;
   if(!Number.isSafeInteger(r.bet)||r.bet<10||!Number.isSafeInteger(r.spins)||r.spins<1||r.spins>5) throw Error('Invalid wager');
-  if(r.game==='hand' && (r.free || r.spins!==1)) throw Error('Invalid blackjack stake');
+  if(r.game==='hand' && (r.spins!==1 || (r.free && r.bet!==freeHandBasis))) throw Error('Invalid blackjack stake');
   for(const [index,step] of r.steps.entries()){
     const expected=schedule(step.at);
     if(expected.round!==step.round || expected.due!==step.due || step.at<previousAt) throw Error('Incorrect draw selection');
@@ -45,9 +46,9 @@ export async function verify(id) {
     if(r.game==='hand'){
       if(hand.over || (index===0)!==(step.move.kind==='deal')) throw Error('Invalid hand history');
       hand=playMove(hand,step.move,seed);
-      if(hand.over) won=Math.floor(r.bet*hand.times);
+      if(hand.over) won=blackjackPayout(r.bet,hand.times,r.free);
     } else if(r.game==='bet' && index===0){
-      const spin=playSpins(seed,r.spins,r.bet); rows=spin.rows; won=r.free?Math.min(50,spin.won):spin.won;
+      const spin=playSpins(seed,r.spins,r.bet); rows=spin.rows; won=r.free?Math.min(freePrizeCap,spin.won):spin.won;
     } else throw Error('Invalid game');
   }
   if(r.status==='void') return 'Casino recorded a void · '+r.voidReason+' · Draw '+r.steps.at(-1).round;
